@@ -476,6 +476,17 @@ def planilha_email():
     from openpyxl.drawing.image import Image as Img
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
+    # cidade/UF destino de TODAS as notas do WMS (inclui entrada e já separadas), cruzando pela chave de acesso
+    _w = df[["CHAVE_DE_ACESSO", "CIDADE_DESTINO", "UF_DESTINO"]].copy() if all(
+        c in df.columns for c in ("CHAVE_DE_ACESSO", "CIDADE_DESTINO", "UF_DESTINO")) else pd.DataFrame(
+        columns=["CHAVE_DE_ACESSO", "CIDADE_DESTINO", "UF_DESTINO"])
+    _w["__ch"] = _w["CHAVE_DE_ACESSO"].map(pc._so_digitos)
+    _w["CIDADE_DESTINO"] = _w["CIDADE_DESTINO"].astype(str).str.strip()
+    _w["UF_DESTINO"] = _w["UF_DESTINO"].astype(str).str.strip()
+    _w = _w[(_w["__ch"] != "") & (_w["CIDADE_DESTINO"] != "")].drop_duplicates("__ch")
+    _cid_wms = dict(zip(_w["__ch"], _w["CIDADE_DESTINO"]))
+    _uf_wms = dict(zip(_w["__ch"], _w["UF_DESTINO"]))
+
     t = notas.copy()
     t["EXTRA"] = False
     t["TIPO"] = "SAIDA"  # a fila de separação só tem notas de saída (filtro NF_TIPO = SAIDA do WMS)
@@ -488,7 +499,9 @@ def planilha_email():
             _e0 = pd.DataFrame({
                 "CHAVE": _p0["__chave"].values,
                 "NOTA": _p0["__nf"].values, "DEPOSITANTE": _p0["DEPOSITANTE"].values if "DEPOSITANTE" in _p0.columns else "",
-                "CLIENTE": _p0["__cliente"].values, "CIDADE": "", "UF": "",
+                "CLIENTE": _p0["__cliente"].values,
+                "CIDADE": [_cid_wms.get(c, "") for c in _p0["__chave"]],
+                "UF": [_uf_wms.get(c, "") for c in _p0["__chave"]],
                 "TRANSPORTADORA": "LUFT LOGISTICS LTDA - BARUERI",
                 "EMISSAO": _emi0.dt.strftime("%d/%m/%Y").fillna("").values,
                 "DIAS_AGUARDANDO": (pd.Timestamp(hoje) - _emi0.dt.normalize()).dt.days.fillna(0).clip(lower=0).astype(int).values,
@@ -507,7 +520,7 @@ def planilha_email():
     t["FORA"] = t.CTE_PRAZO.str.startswith("FORA")
     t = t.sort_values(["CRIT", "FORA", "DIAS_AGUARDANDO", "PESO"], ascending=False)
 
-    colunas = [("Chave NF-e", 48), ("Nota", 14), ("Depositante", 44), ("Cliente", 44), ("Cidade", 24), ("UF", 6),
+    colunas = [("Chave NF-e", 48), ("Nota", 14), ("Depositante", 44), ("Cliente", 44), ("CIDADE DESTINO", 24), ("UF DESTINO", 11),
                ("Transportadora", 34), ("Lançamento", 18), ("Dias", 7), ("Itens", 7), ("Peso (kg)", 13),
                ("Situação", 13), ("Separar em", 15), ("Tipo", 12), ("CT-e", 14), ("Status CT-e", 18), ("Prazo CT-e", 26)]
     wb = Workbook()
