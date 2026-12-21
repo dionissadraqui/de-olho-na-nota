@@ -211,7 +211,7 @@ body{margin:0;background:transparent;font-family:Segoe UI,Arial,sans-serif}
   <div class="cartao">__LOGO__</div>
 </div>
 <script>
-function t(){const n=new Date();r.textContent=n.toLocaleTimeString('pt-BR');d.textContent=n.toLocaleDateString('pt-BR')}t();setInterval(t,1000)
+function t(){const n=new Date(),o={timeZone:'America/Sao_Paulo'};r.textContent=n.toLocaleTimeString('pt-BR',o);d.textContent=n.toLocaleDateString('pt-BR',o)}t();setInterval(t,1000)
 try{const h=window.parent.document.documentElement;h.lang='pt-BR';h.setAttribute('translate','no');h.classList.add('notranslate')}catch(e){}
 </script>"""
 
