@@ -11,7 +11,7 @@ import streamlit.components.v1 as components
 
 PASTA = Path(__file__).parent
 DATAS = PASTA / "datas_separacao.json"
-NOME_REMETENTE = "👀 Olho na nota"
+NOME_REMETENTE = "Painel Operacional"
 SMTP_SERVER, SMTP_PORT, PAUSA = "smtp.gmail.com", 465, 1.5
 
 st.set_page_config("Luft | Separação", page_icon=str(PASTA / "logo.png") if (PASTA / "logo.png").exists() else None, layout="wide")
