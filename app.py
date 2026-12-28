@@ -516,6 +516,24 @@ def planilha_email():
                               for p, d in zip(_p0["__prazo"], _p0["__prazo_dias"])],
                 "EXTRA": True})
             t = pd.concat([t, _e0], ignore_index=True)
+    # nota antiga (fora da janela de dias): na planilha, preenche o CT-e igual às outras
+    t["ANTIGA"] = t.CTE_STATUS == "FORA DA JANELA"
+    for i in t.index[t["ANTIGA"]]:
+        _rel = dados_cte["rel"]
+        _ach = _rel[_rel["chave"] == pc._so_digitos(t.at[i, "CHAVE"])]
+        if len(_ach):
+            t.at[i, "CTE_STATUS"] = "EMITIDO"
+            t.at[i, "CTE_NUM"] = " / ".join(dict.fromkeys(_ach["cte"]))
+            t.at[i, "CTE_PRAZO"] = ""
+        else:
+            _ref = pd.to_datetime(t.at[i, "LANCAMENTO"] or t.at[i, "EMISSAO"], dayfirst=True, errors="coerce")
+            t.at[i, "CTE_STATUS"] = "PENDENTE"
+            t.at[i, "CTE_PRAZO"] = ""
+            if pd.notna(_ref):
+                _d = (pd.Timestamp(hoje) - _ref.normalize()).days
+                _pz = "FORA DO PRAZO" if _d > pc.PRAZO_DIAS else "DENTRO DO PRAZO"
+                t.at[i, "CTE_PRAZO"] = f"{_pz} · {_d}d"
+
     t["CRIT"] = t.DEPOSITANTE.map(norm).str.contains("SUMITOMO")
     t["FORA"] = t.CTE_PRAZO.str.startswith("FORA")
     t = t.sort_values(["CRIT", "FORA", "DIAS_AGUARDANDO", "PESO"], ascending=False)
@@ -599,9 +617,12 @@ def planilha_email():
 
     if dados_cte["resumo"]:
         # aviso na linha 4, explicando por que os totais podem diferir do painel
-        _n_pend1 = int((t.CTE_STATUS == "PENDENTE").sum())
-        _n_fora1 = int(t.CTE_PRAZO.str.startswith("FORA").sum())
+        _n_pend1 = int(((t.CTE_STATUS == "PENDENTE") & ~t.ANTIGA).sum())
+        _n_fora1 = int((t.CTE_PRAZO.str.startswith("FORA") & ~t.ANTIGA).sum())
+        _n_ant = int(((t.CTE_STATUS == "PENDENTE") & t.ANTIGA).sum())
+        _txt_ant = f"Há mais {_n_ant} pendente(s) anterior(es) à janela de dias. " if _n_ant else ""
         c = ws.cell(4, 1, f"CT-e pendentes: {br(_n_pend1)} · fora do prazo: {br(_n_fora1)} (mesmos números do painel). "
+                          f"{_txt_ant}"
                           f"Linhas com Situação 'Entrada' ou 'Já separada' não estão na fila de separação, mas têm CT-e pendente.")
         c.font = Font(size=10, bold=True, color="B91C1C")
         c.alignment = Alignment(horizontal="left", vertical="center")
