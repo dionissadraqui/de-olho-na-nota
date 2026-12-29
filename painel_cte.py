@@ -1236,6 +1236,9 @@ input,textarea{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important
 .nfe-frame{background:#ffffff;border:1px solid #cfd6e3;box-shadow:0 10px 30px rgba(15,23,42,.10)}
 .nfe-board thead th{background:var(--marca);color:#ffffff;font-weight:700;font-size:.62em;border-bottom:0}
 .nfe-board td{color:#0f172a;border-bottom:1px solid #e3e8f0}
+.nfe-board thead th{border-right:1px solid rgba(255,255,255,.35)!important}
+.nfe-board td{border-right:1px solid #e3e8f0!important}
+.nfe-board thead th:last-child,.nfe-board td:last-child{border-right:0!important}
 .nfe-board tbody tr:nth-child(odd){background:#ffffff}
 .nfe-board tbody tr:nth-child(even){background:#f3f6fb}
 .nfe-board td.dim{color:#334155}
